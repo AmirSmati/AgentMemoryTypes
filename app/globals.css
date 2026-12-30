@@ -111,21 +111,104 @@
   padding-inline: clamp(1.25rem, 3.2vw, 3rem);
 }
 
-/* The cinematic view turns the lights down for the graph and its controls. */
+/* The cinematic view tells the story as one day. The step decides the sky, and
+   the WebGL stage reads these values too, so page and stage change together. */
+@property --background {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f0f2f1;
+}
+@property --foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1a1d1e;
+}
+@property --sun {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b0503c;
+}
+@property --land {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d98a5b;
+}
+/* Height of the sun above the horizon. */
+@property --sun-height {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 .cinema {
   color-scheme: dark;
-  --background: #16181a;
-  --foreground: #eceee9;
-  --card: #16181a;
-  --primary: #b9d46a;
-  --primary-foreground: #16181a;
-  --secondary: #25292b;
-  --muted-foreground: #a9b2ae;
-  --border: #33393c;
-  --input: #727d82;
-  --ring: #eceee9;
+  --foreground: #fff3df;
+  --primary: #ffc247;
+  --primary-foreground: #1d1418;
+  --card: var(--background);
+  --secondary: color-mix(in srgb, var(--foreground) 10%, var(--background));
+  --muted-foreground: color-mix(in srgb, var(--foreground) 78%, var(--background));
+  --border: color-mix(in srgb, var(--foreground) 24%, var(--background));
+  --input: color-mix(in srgb, var(--foreground) 58%, var(--background));
+  --ring: var(--foreground);
   background: var(--background);
   color: var(--foreground);
+  transition:
+    --background 0.9s ease-in-out,
+    --foreground 0.9s ease-in-out,
+    --sun 1.2s ease-in-out,
+    --land 1.2s ease-in-out,
+    --sun-height 3s cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+/* The question arrives as the sun sets. */
+.cinema[data-sky="dusk"] {
+  --background: #17323f;
+  --sun: #b0503c;
+  --land: #d98a5b;
+  --sun-height: 0.42;
+}
+/* Searching in the dark. */
+.cinema[data-sky="night"] {
+  --background: #12284a;
+  --sun: #2c6580;
+  --land: #6fb0c4;
+  --sun-height: -0.55;
+}
+/* Sorting and checking by lamplight. */
+.cinema[data-sky="lamp"] {
+  --background: #401b2c;
+  --sun: #8f3a40;
+  --land: #d9787a;
+  --sun-height: 0.12;
+}
+/* Outside Sam's own files. */
+.cinema[data-sky="abroad"] {
+  --background: #0e3b34;
+  --sun: #2f7156;
+  --land: #7fc49a;
+  --sun-height: 0.3;
+}
+/* The model at work. */
+.cinema[data-sky="forge"] {
+  --background: #4d1a12;
+  --sun: #b1441f;
+  --land: #ff9a56;
+  --sun-height: 0.36;
+}
+/* The answer. */
+.cinema[data-sky="dawn"] {
+  color-scheme: light;
+  --background: #f4a65e;
+  --foreground: #2b1512;
+  --primary: #2b1512;
+  --primary-foreground: #fff3df;
+  --sun: #ffe6b3;
+  --land: #a8481f;
+  --sun-height: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinema {
+    transition: none;
+  }
 }
 .cinema:fullscreen {
   overflow-y: auto;

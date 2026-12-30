@@ -8,13 +8,14 @@ import {
   MeshBasicMaterial,
   PerspectiveCamera,
   Scene,
+  SRGBColorSpace,
   TubeGeometry,
   Vector3,
   WebGLRenderer,
 } from "three";
 import type { Shot } from "@/content/types";
-import { createBlock, dropped, sourceColour, STAGE, TALL } from "./block";
-import { createDust, createGround, MAX_HILLS } from "./ground";
+import { createBlock, createSky, sourceColour, TALL } from "./block";
+import { createDust, createGround, createSun, MAX_HILLS } from "./ground";
 import { planShot, type Box, type Placed } from "./plan";
 
 /** Seconds a block takes to reach its place. */
@@ -22,6 +23,7 @@ const FLIGHT = 0.95;
 /** Everything, including the drifting background, is still after this long. */
 const REST_AFTER = 4.8;
 const TUBE_STEPS = 60;
+const SUN_DISTANCE = 42;
 
 type Pose = {
   x: number;
@@ -57,6 +59,9 @@ const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const lerp = MathUtils.lerp;
 
+const ember = new Vector3(1, 0.6, 0.34);
+const dawnInk = new Vector3(0.17, 0.08, 0.07);
+
 export type FilmStage = ReturnType<typeof createFilm>;
 
 /** Plays shots made of words. It only draws while something is moving. */
@@ -67,7 +72,6 @@ export function createFilm(
 ) {
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio, 1.5), 2));
-  renderer.setClearColor(new Color(STAGE));
   const canvas = renderer.domElement;
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.display = "block";
@@ -76,10 +80,15 @@ export function createFilm(
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const scene = new Scene();
   const camera = new PerspectiveCamera(32, 1, 0.1, 120);
-  const ground = createGround();
+  const sky = createSky();
+  const style = getComputedStyle(host);
+  const paint = new Color();
+  const mixed = { r: 0, g: 0, b: 0 };
+  const ground = createGround(sky);
+  const sun = createSun(sky);
   const dust = createDust();
   const props = new Group();
-  scene.add(ground, dust, props);
+  scene.add(sun, ground, dust, props);
 
   const actors = new Map<string, Actor>();
   let extras: Prop[] = [];
@@ -97,6 +106,26 @@ export function createFilm(
   const lean = { x: 0, y: 0 };
   const hills = ground.material.uniforms.hills.value as Vector3[];
   const hillGoals = hills.map(() => new Vector3());
+
+  /** Takes the sky from the page's CSS, which also animates it. */
+  function readSky() {
+    for (const name of ["background", "foreground", "sun", "land"] as const) {
+      paint.set(style.getPropertyValue(`--${name}`).trim()).getRGB(mixed, SRGBColorSpace);
+      sky[name].value.set(mixed.r, mixed.g, mixed.b);
+    }
+    renderer.setClearColor(paint.set(style.getPropertyValue("--background").trim()));
+    // The sun keeps its place on the screen while the camera moves. Height 0 is
+    // the top of the captions and 1 is the top of the stage.
+    const floor = (2 * size.captions) / size.height - 1;
+    const height = Number(style.getPropertyValue("--sun-height"));
+    sun.position
+      .set(size.width < 640 ? 0.35 : 0.42, lerp(floor, 1, height), 0.5)
+      .unproject(camera)
+      .sub(camera.position)
+      .setLength(SUN_DISTANCE)
+      .add(camera.position);
+    sun.quaternion.copy(camera.quaternion);
+  }
 
   function clearExtras() {
     for (const { mesh } of extras) {
@@ -156,6 +185,7 @@ export function createFilm(
   function buildExtras(shot: Shot, plan: ReturnType<typeof planShot>) {
     clearExtras();
     const { boxes } = plan;
+    const light = shot.sky === "dawn";
     const sourceOf = (id: string) => shot.lines.find((l) => l.id === id)!;
     shot.links?.forEach(([from, to], i) => {
       const [a, b] = [boxes[from], boxes[to]];
@@ -172,7 +202,7 @@ export function createFilm(
       const strength = target.quiet ? 0.3 : 0.5 + 0.5 * (target.near ?? 1);
       addExtra(
         new TubeGeometry(curve, TUBE_STEPS, 0.012 + 0.014 * strength, 6),
-        sourceColour[sourceOf(from).source],
+        light ? dawnInk : sourceColour[sourceOf(from).source],
         strength,
         0.75 + i * 0.18,
       );
@@ -185,7 +215,7 @@ export function createFilm(
         bottom: -plan.height / 2 - 0.38,
         z: -0.25,
       };
-      addOutline(all, 0.035, sourceColour.system, 0.9, 0.7);
+      addOutline(all, 0.035, sourceColour.answer, 0.9, 0.7);
     }
     if (shot.gate) {
       for (let i = 0; i < 7; i++) {
@@ -199,7 +229,7 @@ export function createFilm(
             z: -0.8 - i * 1.5,
           },
           0.03,
-          dropped,
+          ember,
           0.85 * 0.6 ** i,
           0.1 + i * 0.06,
           i,
@@ -214,7 +244,7 @@ export function createFilm(
     z: p.dropped ? p.z - 0.1 : p.z,
     tilt: p.dropped ? (p.order % 2 ? -0.09 : 0.07) : 0,
     scale: p.scale,
-    opacity: p.dropped ? 0.65 : p.quiet ? (p.kind === "label" ? 0.85 : 0.68) : 1,
+    opacity: p.dropped ? 0.9 : p.quiet && p.kind !== "label" ? 0.8 : 1,
     strike: p.dropped ? 1 : 0,
   });
 
@@ -246,7 +276,7 @@ export function createFilm(
       const pace = Math.min(0.045, 1.1 / plan.placed.length);
       let delay = forward ? p.order * pace : 0;
       if (!actor) {
-        const block = createBlock(p.kind, p.text, p.width, p.height, font);
+        const block = createBlock(p.kind, p.text, p.width, p.height, font, sky);
         const origin = line.from && centres.get(line.from);
         const from: Pose = origin
           ? {
@@ -287,9 +317,7 @@ export function createFilm(
         if (line.stream && forward)
           delay = 0.8 + (p.kind === "word" ? streamed++ * 0.19 : 0);
       }
-      actor.material.uniforms.colour.value.copy(
-        p.dropped ? dropped : sourceColour[p.source],
-      );
+      actor.material.uniforms.colour.value.copy(sourceColour[p.source]);
       actor.from = { ...actor.now };
       actor.to = to;
       // Text is read in place first, and struck out after that.
@@ -474,6 +502,7 @@ export function createFilm(
     // A small step back between shots, like a camera on a rail.
     const back = still ? 0 : Math.sin(Math.PI * clamp(age / 1.3)) * 0.05;
     aim(eye.turn + lean.x * 0.05, eye.lift + lean.y * 0.03, eye.distance * (1 + back));
+    readSky();
     renderer.render(scene, camera);
     return moving;
   }
@@ -503,6 +532,7 @@ export function createFilm(
       const rewrap = shot && size.width < 640 !== width < 640;
       size = { width, height, captions };
       renderer.setSize(width, height);
+      sun.material.uniforms.tall.value = renderer.domElement.height;
       camera.aspect = width / height;
       if (shot) {
         if (rewrap) play(shot, false);
@@ -526,6 +556,8 @@ export function createFilm(
       [...actors.values()].forEach(remove);
       ground.geometry.dispose();
       ground.material.dispose();
+      sun.geometry.dispose();
+      sun.material.dispose();
       dust.geometry.dispose();
       dust.material.dispose();
       renderer.dispose();

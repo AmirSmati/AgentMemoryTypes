@@ -76,8 +76,9 @@ const badAnswer: ShotLine = {
 const quiet = (line: ShotLine): ShotLine => ({ ...line, quiet: true, size: 0.75 });
 
 export const correctiveRagFilm: Film = {
-  input: { lines: [{ ...question, label: undefined, size: 2 }] },
+  input: { sky: "dusk", lines: [{ ...question, label: undefined, size: 2 }] },
   retrieve: {
+    sky: "night",
     lines: [
       question,
       { ...first, near: 0.5 },
@@ -92,6 +93,7 @@ export const correctiveRagFilm: Film = {
     turn: 0.31,
   },
   evaluator: {
+    sky: "lamp",
     lines: [
       first,
       second,
@@ -108,6 +110,7 @@ export const correctiveRagFilm: Film = {
   },
 
   "good-refine": {
+    sky: "lamp",
     lines: [
       { ...visa, from: "d1", near: 1, tag: "kept" },
       {
@@ -122,16 +125,19 @@ export const correctiveRagFilm: Film = {
     turn: 0.28,
   },
   "good-model": {
+    sky: "forge",
     lines: [quiet(visa), quiet(question), { ...goodAnswer, stream: true }],
     gate: true,
   },
   "good-response": {
+    sky: "dawn",
     lines: [{ ...goodAnswer, label: undefined, size: 1.4 }, quiet(visa)],
     links: [["p1", "a"]],
     turn: 0.12,
   },
 
   "unsure-both": {
+    sky: "lamp",
     lines: [
       { ...carry, from: "d1", tag: "filter it" },
       { ...question, tag: "search the web" },
@@ -139,6 +145,7 @@ export const correctiveRagFilm: Film = {
     turn: -0.31,
   },
   "unsure-parallel": {
+    sky: "lamp",
     lines: [
       { ...carry, text: "Carry your travel documents -with -you." },
       crossedQuestion,
@@ -148,6 +155,7 @@ export const correctiveRagFilm: Film = {
     turn: 0.28,
   },
   "unsure-web": {
+    sky: "abroad",
     lines: [
       { ...keywords, size: 0.8 },
       { ...web, near: 1, tag: "kept" },
@@ -158,6 +166,7 @@ export const correctiveRagFilm: Film = {
     turn: -0.31,
   },
   "unsure-model": {
+    sky: "forge",
     lines: [
       quiet(carryKept),
       quiet(web),
@@ -167,6 +176,7 @@ export const correctiveRagFilm: Film = {
     gate: true,
   },
   "unsure-response": {
+    sky: "dawn",
     lines: [
       { ...unsureAnswer, label: undefined, size: 1.3 },
       quiet(web),
@@ -180,6 +190,7 @@ export const correctiveRagFilm: Film = {
   },
 
   "bad-rewrite": {
+    sky: "lamp",
     lines: [
       {
         id: "h1",
@@ -197,6 +208,7 @@ export const correctiveRagFilm: Film = {
     turn: 0.28,
   },
   "bad-web": {
+    sky: "abroad",
     lines: [
       { ...keywords, size: 0.8 },
       { ...web, near: 1, tag: "kept" },
@@ -206,10 +218,12 @@ export const correctiveRagFilm: Film = {
     turn: -0.31,
   },
   "bad-model": {
+    sky: "forge",
     lines: [quiet(web), quiet(question), { ...badAnswer, stream: true }],
     gate: true,
   },
   "bad-response": {
+    sky: "dawn",
     lines: [{ ...badAnswer, label: undefined, size: 1.4 }, quiet(web)],
     links: [["w1", "a"]],
     turn: 0.12,

@@ -111,6 +111,7 @@ export function Player({ arch }: { arch: Architecture }) {
       <section
         ref={sectionRef}
         aria-label="Interactive graph"
+        data-sky={cinema ? arch.film[step.id].sky : undefined}
         className={cn("band pb-3", cinema && "cinema pt-6")}
       >
         <StepRail

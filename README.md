@@ -27,6 +27,6 @@ Every node needs an `algorithm`, which opens when its box is clicked. Shared one
 
 Every step needs a shot in the page's `film` (see `content/film/`). A shot lists
 the lines of text on stage. Give a line the same `id` in two shots and its words
-travel from one to the other. Start a word with `-` to strike it out. The build
+travel from one to the other. Start a word with `-` to strike it out. Its `sky` sets the colours. The build
 fails if a step has no shot. `Shot` and `ShotLine` in `content/types.ts` explain
 every option.

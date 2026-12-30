@@ -38,8 +38,9 @@ const answer: ShotLine = {
 };
 
 export const naiveRagFilm: Film = {
-  input: { lines: [{ ...question, label: undefined, size: 2 }] },
+  input: { sky: "dusk", lines: [{ ...question, label: undefined, size: 2 }] },
   embed: {
+    sky: "night",
     lines: [
       { ...question, quiet: true },
       {
@@ -54,6 +55,7 @@ export const naiveRagFilm: Film = {
     turn: -0.28,
   },
   search: {
+    sky: "night",
     lines: [
       { id: "v", source: "question", label: "Vector", vector: true, size: 0.8 },
       { ...visa, near: 1, tag: "close" },
@@ -68,11 +70,13 @@ export const naiveRagFilm: Film = {
     turn: 0.31,
   },
   prompt: {
+    sky: "lamp",
     lines: [{ ...instruction, quiet: true }, visa, office, question],
     page: true,
     turn: -0.34,
   },
   model: {
+    sky: "forge",
     lines: [
       { ...visa, quiet: true, size: 0.75 },
       { ...office, quiet: true, size: 0.75 },
@@ -82,6 +86,7 @@ export const naiveRagFilm: Film = {
     gate: true,
   },
   response: {
+    sky: "dawn",
     lines: [
       { ...answer, label: undefined, size: 1.4 },
       { ...visa, quiet: true, size: 0.75 },

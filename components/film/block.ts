@@ -13,17 +13,24 @@ import type { TextSource } from "@/content/types";
 const rgb = (hex: string) =>
   new Vector3(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255));
 
-export const STAGE = "#16181a";
-
 /** One colour per place the text came from. The labels say the same in words. */
 export const sourceColour: Record<TextSource, Vector3> = {
-  question: rgb("#6aa9ea"),
-  files: rgb("#b9d46a"),
-  web: rgb("#e3a545"),
-  answer: rgb("#f0f2ec"),
-  system: rgb("#8b969b"),
+  question: rgb("#ffc247"),
+  files: rgb("#86d3b4"),
+  web: rgb("#ff8b6b"),
+  answer: rgb("#fff3df"),
+  system: rgb("#b9c6dc"),
 };
-export const dropped = rgb("#d9735c");
+const ink = rgb("#1d1418");
+
+/** Colours of the current sky, shared by everything on the stage. */
+export const createSky = () => ({
+  background: { value: new Vector3() },
+  foreground: { value: new Vector3() },
+  sun: { value: new Vector3() },
+  land: { value: new Vector3() },
+});
+export type SkyColours = ReturnType<typeof createSky>;
 
 export type Kind = "word" | "bar" | "label";
 
@@ -65,6 +72,7 @@ export function createBlock(
   width: number,
   height: number,
   font: string,
+  sky: SkyColours,
 ) {
   const material = new ShaderMaterial({
     transparent: true,
@@ -73,7 +81,9 @@ export function createBlock(
       text: { value: kind === "bar" ? null : drawText(text, width, font) },
       size: { value: new Vector2(width, height) },
       colour: { value: new Vector3() },
-      stage: { value: rgb(STAGE) },
+      ink: { value: ink },
+      background: sky.background,
+      foreground: sky.foreground,
       opacity: { value: 0 },
       strike: { value: 0 },
     },
@@ -92,7 +102,7 @@ export function createBlock(
     fragmentShader: /* glsl */ `
       uniform sampler2D text;
       uniform vec2 size;
-      uniform vec3 colour, stage;
+      uniform vec3 colour, ink, background, foreground;
       uniform float opacity, strike;
       varying vec2 at;
       varying vec3 side;
@@ -100,22 +110,22 @@ export function createBlock(
       void main() {
         #ifdef LABEL
           if (side.z < 0.5) discard;
-          gl_FragColor = vec4(colour, texture2D(text, at).a * opacity);
+          gl_FragColor = vec4(foreground, texture2D(text, at).a * opacity);
         #else
-          vec3 shade = side.y > 0.5 ? colour : colour * 0.72;
+          vec3 shade = side.y > 0.5 ? mix(colour, vec3(1.0), 0.35) : colour * 0.58;
+          // A dropped word loses its paint and keeps only an outline.
+          shade = mix(shade, mix(background, colour, 0.45), strike);
           if (side.z > 0.5) {
-            vec2 rim = min(at, 1.0 - at) * size;
-            float near = min(rim.x, rim.y);
-            float edge = 1.0 - smoothstep(0.018, 0.018 + fwidth(near) * 1.5, near);
-            #ifdef BAR
-              shade = mix(colour * 0.8, colour, at.y);
-            #else
-              vec3 face = mix(stage * 1.35, colour, 0.2);
+            shade = colour;
+            #ifndef BAR
               float letters = texture2D(text, at).a;
-              shade = mix(face, colour, edge);
-              shade = mix(shade, mix(vec3(0.96), colour, 0.12), letters);
+              vec2 rim = min(at, 1.0 - at) * size;
+              float near = min(rim.x, rim.y);
+              float edge = 1.0 - smoothstep(0.016, 0.016 + fwidth(near) * 1.5, near);
               float bar = 1.0 - smoothstep(0.012, 0.012 + fwidth(at.y) * size.y, abs(at.y - 0.47) * size.y);
-              shade = mix(shade, colour, bar * strike);
+              vec3 hollow = mix(mix(background, colour, 0.08), foreground, letters * 0.8);
+              hollow = mix(hollow, colour, max(edge * 0.8, bar));
+              shade = mix(mix(colour, ink, letters), hollow, strike);
             #endif
           }
           gl_FragColor = vec4(shade, opacity);

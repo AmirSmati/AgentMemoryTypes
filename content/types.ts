@@ -80,7 +80,11 @@ export type ShotLine = {
   from?: string;
 };
 
+/** The time of day, which sets every colour in the cinematic view. */
+export type Sky = "dusk" | "night" | "lamp" | "abroad" | "forge" | "dawn";
+
 export type Shot = {
+  sky: Sky;
   lines: ShotLine[];
   links?: [from: string, to: string][];
   /** Draws a page around the lines. */

@@ -1,3 +1,4 @@
+import type { SkyColours } from "./block";
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -39,11 +40,15 @@ const height = /* glsl */ `
 `;
 
 /** A contour map under the words. Hills rise below text that matches. */
-export function createGround() {
+export function createGround(sky: SkyColours) {
   const material = new ShaderMaterial({
+    // Drawn in order after the sun, which it hides.
     transparent: true,
-    depthWrite: false,
     uniforms: {
+      background: sky.background,
+      foreground: sky.foreground,
+      sun: sky.sun,
+      land: sky.land,
       time: { value: 0 },
       hills: { value: Array.from({ length: MAX_HILLS }, () => new Vector3(0, 0, 0)) },
     },
@@ -64,6 +69,7 @@ export function createGround() {
       ${height}
       varying vec2 spot;
       varying float depth;
+      uniform vec3 background, foreground, sun, land;
       float contour(float h, float width) {
         float d = abs(fract(h - 0.5) - 0.5) / fwidth(h);
         return 1.0 - smoothstep(width - 0.6, width + 0.9, d);
@@ -75,25 +81,64 @@ export function createGround() {
         // Where lines crowd together, they fade into a haze instead of flickering.
         line *= 1.0 - smoothstep(0.35, 0.9, fwidth(h));
 
-        float sweep = spot.x * 0.09 + noise(spot * 0.12) * 1.4;
-        vec3 cool = vec3(0.35, 0.55, 0.78), warm = vec3(0.80, 0.56, 0.30);
-        vec3 rose = vec3(0.66, 0.42, 0.62), lime = vec3(0.73, 0.83, 0.42);
-        vec3 colour = mix(rose, warm, smoothstep(-1.4, 0.1, sweep));
-        colour = mix(colour, cool, smoothstep(0.3, 1.7, sweep));
         float lit = smoothstep(0.12, 0.9, hill);
-        colour = mix(colour, lime, lit);
-
-        float fade = smoothstep(34.0, 11.0, depth) * smoothstep(15.0, 7.0, abs(spot.x));
-        gl_FragColor = vec4(colour, line * fade * mix(0.42, 0.95, lit));
+        float far = smoothstep(9.0, 34.0, depth);
+        // Solid land, so it hides the sun. Distant land takes some of its light.
+        vec3 soil = mix(background, sun, far * 0.3);
+        vec3 colour = mix(land, foreground, lit * 0.55);
+        gl_FragColor = vec4(mix(soil, colour, line * mix(0.5, 0.95, lit)), 1.0);
       }
     `,
   });
   const mesh = new Mesh(
-    new PlaneGeometry(34, 26, 110, 84).rotateX(-Math.PI / 2).translate(0, 0, -5),
+    new PlaneGeometry(76, 30, 190, 90).rotateX(-Math.PI / 2).translate(0, 0, -7),
     material,
   );
   mesh.frustumCulled = false;
   mesh.renderOrder = -2;
+  // Words always stand in front of the land, even where a hill rises.
+  mesh.onAfterRender = (renderer) => renderer.clearDepth();
+  return mesh;
+}
+
+/** The sun, in flat bands of colour like a screen print. */
+export function createSun(sky: SkyColours) {
+  const mesh = new Mesh(
+    new PlaneGeometry(44, 44),
+    new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      uniforms: { sun: sky.sun, background: sky.background, tall: { value: 1 } },
+      vertexShader: /* glsl */ `
+        varying vec2 at;
+        void main() {
+          at = position.xy;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 sun, background;
+        uniform float tall;
+        varying vec2 at;
+        void main() {
+          float r = length(at);
+          float soft = fwidth(r);
+          float amount = 0.0;
+          for (int i = 0; i < 5; i++) {
+            float edge = 5.0 + float(i * i) * 0.55 + float(i) * 1.6;
+            float level = i == 0 ? 1.0 : 0.34 - float(i) * 0.066;
+            amount = max(amount, level * (1.0 - smoothstep(edge - soft, edge + soft, r)));
+          }
+          // The bands fade out before the top edge of the stage.
+          amount *= smoothstep(1.0, 0.88, gl_FragCoord.y / tall);
+          gl_FragColor = vec4(mix(background, sun, amount), 1.0);
+        }
+      `,
+    }),
+  );
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -3;
   return mesh;
 }
 
@@ -103,11 +148,9 @@ export function createDust() {
   const position = new Float32Array(count * 3);
   const colour = new Float32Array(count * 3);
   const tints = [
-    [0.73, 0.83, 0.42],
-    [0.42, 0.6, 0.85],
-    [0.85, 0.62, 0.36],
-    [0.62, 0.66, 0.68],
-    [0.62, 0.66, 0.68],
+    [1, 0.95, 0.87],
+    [1, 0.76, 0.28],
+    [0.72, 0.78, 0.86],
   ];
   // A fixed sequence, so the dust is the same on every visit.
   let seed = 7;

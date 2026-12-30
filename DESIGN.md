@@ -61,11 +61,15 @@ answer are solid word blocks, and each step happens to them.
 
 - One step, one shot. Only the text that step works on is on stage. The step's
   name and explanation sit below it as captions, so nothing needs scrolling for.
-- Lights down. `.cinema` swaps the colour tokens for the step track, the stage and
-  the controls. The sidebar and the rest of the page stay light.
-- Colour says where text came from: blue is the question, green is Sam's files,
-  amber is the web, white is the answer. Coral with a line through it is dropped.
-  A label or a strike always says the same, so colour is never the only sign.
+- One day. Each shot has a `sky`: dusk for the question, night for searching, lamp for
+  sorting and checking, abroad for the web, forge for the model, dawn for the answer.
+  The dark skies end in one light one, so the answer is the brightest moment.
+- A sky sets every colour: step track, stage, captions and controls. The values live in
+  `app/globals.css` under `.cinema[data-sky]`. The WebGL stage reads them from there, so
+  page and stage change together. The sidebar and the rest of the page stay as they are.
+- Words are painted blocks with ink lettering. Marigold is the question, jade is Sam's
+  files, coral is the web, cream is the answer, pale blue is an instruction or verdict.
+  A dropped word loses its paint and is struck out. Labels say the same in words.
 - Motion shows cause. A word that stays keeps its block and travels. New text grows
   out of the text it came from. The answer leaves the model one word at a time.
 - Contour hills rise under text that is close in meaning. They are illustrative,
