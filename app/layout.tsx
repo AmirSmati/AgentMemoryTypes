@@ -15,8 +15,8 @@ const mono = Martian_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LLM memory and RAG, step by step",
-  description: "Step through how LLM memory strategies and RAG architectures work.",
+  title: "ICARUS",
+  description: "Interactive Cognitive Architecture Research and Understanding System..",
 };
 
 export const viewport: Viewport = { themeColor: "#f0f2f1" };
