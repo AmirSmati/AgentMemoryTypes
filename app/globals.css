@@ -1,0 +1,160 @@
+@layer theme, base, xyflow, components, utilities;
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-host-grotesk);
+  --font-mono: var(--font-martian-mono);
+  --font-heading: var(--font-host-grotesk);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Taken from amirsmati.vercel.app/research. Olive marks progress and the main
+   action. Everything else is ink on paper. */
+:root {
+  color-scheme: light;
+  --background: #f0f2f1;
+  --foreground: #1a1d1e;
+  --card: #fafbfa;
+  --card-foreground: var(--foreground);
+  --popover: #fafbfa;
+  --popover-foreground: var(--foreground);
+  --primary: #476600;
+  --primary-foreground: #f0f2f1;
+  --secondary: #e3e7e5;
+  --secondary-foreground: var(--foreground);
+  --muted: #e3e7e5;
+  --muted-foreground: #535c59;
+  --accent: #e3e7e5;
+  --accent-foreground: var(--foreground);
+  --destructive: #a8321a;
+  --border: #cfd5d2;
+  --input: #7d8783;
+  --ring: #1a1d1e;
+  --radius: 0rem;
+  --sidebar: #f0f2f1;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: transparent;
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+    scrollbar-color: var(--input) transparent;
+  }
+  a,
+  button {
+    @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+/* The narrower cut of Martian Mono, for labels, numbers and metadata. */
+@utility mono {
+  font-family: var(--font-martian-mono), monospace;
+  font-stretch: 75%;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+/* Page gutter, shared by every full-width band. */
+@utility band {
+  padding-inline: clamp(1.25rem, 3.2vw, 3rem);
+}
+
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-attribution-background-color: transparent;
+}
+
+/* A step forward: the arrow draws itself behind a packet of data, then the next
+   box lights up. */
+.flow-draw {
+  stroke-dasharray: 1;
+}
+.flow-packet {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flow-draw {
+    animation: flow-draw 520ms cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+  }
+  .flow-packet {
+    animation: flow-packet 520ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .step-timer {
+    animation: step-timer var(--step-ms) linear backwards;
+  }
+}
+@keyframes flow-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes flow-packet {
+  from {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  to {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+@keyframes step-timer {
+  from {
+    transform: scaleX(0);
+  }
+}
