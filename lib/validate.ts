@@ -53,6 +53,15 @@ export function validate(arch: Architecture) {
   }
   check(reached.size === arch.steps.length, "a step can't be reached");
 
+  for (const id of stepIds) check(!!arch.film[id], `step "${id}" has no shot`);
+  for (const [id, shot] of Object.entries(arch.film)) {
+    check(stepIds.has(id), `shot "${id}" has no step`);
+    const lines = new Set(shot.lines.map((l) => l.id));
+    check(lines.size === shot.lines.length, `shot "${id}" repeats a line id`);
+    for (const line of shot.links?.flat() ?? [])
+      check(lines.has(line), `shot "${id}" links to unknown line "${line}"`);
+  }
+
   // Work backwards from Response. Every step must be able to get there.
   for (let grew = true; grew;) {
     const size = finishes.size;

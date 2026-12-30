@@ -7,6 +7,7 @@ import {
   showAnswer,
 } from "./algorithms/shared";
 import { indexingEdges, indexingNodes } from "./indexing";
+import { naiveRagFilm } from "./film/naive-rag";
 import type { Architecture } from "./types";
 
 export const naiveRag: Architecture = {
@@ -138,6 +139,7 @@ export const naiveRag: Architecture = {
       next: [],
     },
   ],
+  film: naiveRagFilm,
   goodFor:
     "Direct questions whose answer sits in one or two passages. It is the simplest RAG pipeline to build and to debug.",
   watchOut:

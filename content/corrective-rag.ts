@@ -1,6 +1,7 @@
 import * as crag from "./algorithms/corrective-rag";
 import { readQuestion, showAnswer } from "./algorithms/shared";
 import { indexingEdges, indexingNodes } from "./indexing";
+import { correctiveRagFilm } from "./film/corrective-rag";
 import type { Architecture } from "./types";
 
 export const correctiveRag: Architecture = {
@@ -236,6 +237,7 @@ export const correctiveRag: Architecture = {
       next: [],
     },
   ],
+  film: correctiveRagFilm,
   goodFor:
     "Document collections with gaps, where the search sometimes comes back with nothing useful. The check can be added to an existing RAG pipeline.",
   watchOut:

@@ -22,3 +22,11 @@ The build fails if a graph is broken, for example if a step can't reach Response
 ## Algorithms
 
 Every node needs an `algorithm`, which opens when its box is clicked. Shared ones are in `content/algorithms/shared.ts`. The code is Python in parts, each with a note, and the parts joined together must run. `example.output` must be what the code really prints, so run it before you write it down.
+
+## Cinematic shots
+
+Every step needs a shot in the page's `film` (see `content/film/`). A shot lists
+the lines of text on stage. Give a line the same `id` in two shots and its words
+travel from one to the other. Start a word with `-` to strike it out. The build
+fails if a step has no shot. `Shot` and `ShotLine` in `content/types.ts` explain
+every option.

@@ -53,3 +53,25 @@ Node types differ by word, icon and grey tag: outlined (input/output), black (mo
 
 ## Motion
 On a step forward, a small square travels the arrow and the next box lights up (520 ms). During Play, the line to the next step fills. Both are off for reduced motion.
+
+## Cinematic view
+
+The third graph view. The text is the show: Sam's question, the passages and the
+answer are solid word blocks, and each step happens to them.
+
+- One step, one shot. Only the text that step works on is on stage. The step's
+  name and explanation sit below it as captions, so nothing needs scrolling for.
+- Lights down. `.cinema` swaps the colour tokens for the step track, the stage and
+  the controls. The sidebar and the rest of the page stay light.
+- Colour says where text came from: blue is the question, green is Sam's files,
+  amber is the web, white is the answer. Coral with a line through it is dropped.
+  A label or a strike always says the same, so colour is never the only sign.
+- Motion shows cause. A word that stays keeps its block and travels. New text grows
+  out of the text it came from. The answer leaves the model one word at a time.
+- Contour hills rise under text that is close in meaning. They are illustrative,
+  as are the vector bars. Neither shows real numbers.
+- Everything is still about five seconds after a step, and no frames are drawn after
+  that. With reduced motion, each shot appears at once.
+- Without WebGL the page falls back to the flat view.
+
+Code: `components/graph-film.tsx` and `components/film/`. Shots: `content/film/`.

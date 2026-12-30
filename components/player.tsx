@@ -4,6 +4,7 @@ import { PauseIcon, PlayIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Architecture } from "@/content/types";
 import { getRoute, getStep, nextStepId, stepTitle, type Picks } from "@/lib/walk";
+import { useGraphView } from "@/lib/graph-view";
 import { cn } from "@/lib/utils";
 import { AlgorithmPanel } from "./algorithm-panel";
 import { Explanation } from "./explanation";
@@ -13,6 +14,8 @@ import { Button } from "./ui/button";
 
 /** How long Play stays on each step. */
 const STEP_MS = 5000;
+/** The cinematic view has captions to read, so it stays longer. */
+const CINEMA_STEP_MS = 7500;
 
 export function Player({ arch }: { arch: Architecture }) {
   const [trail, setTrail] = useState([arch.steps[0].id]);
@@ -20,6 +23,11 @@ export function Player({ arch }: { arch: Architecture }) {
   const [picks, setPicks] = useState<Picks>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
+
+  const { view } = useGraphView();
+  const cinema = view === "cinema";
+  const stepMs = cinema ? CINEMA_STEP_MS : STEP_MS;
+  const sectionRef = useRef<HTMLElement>(null);
 
   const step = getStep(arch, trail[trail.length - 1]);
   const route = getRoute(arch, trail, picks);
@@ -39,13 +47,15 @@ export function Player({ arch }: { arch: Architecture }) {
     goTo(trail.slice(0, length));
   };
 
-  // Keep the current node in view, above the controls, whose height varies.
+  // Keep the current node, or the film's captions, in view, above the controls, whose height varies.
   const controlsRef = useRef<HTMLDivElement>(null);
   const shownStep = useRef(step.id);
   useEffect(() => {
     if (shownStep.current === step.id) return;
     shownStep.current = step.id;
-    const node = document.querySelector<HTMLElement>(`[data-node-id="${step.nodes[0]}"]`);
+    const node =
+      document.querySelector<HTMLElement>("[data-captions]") ??
+      document.querySelector<HTMLElement>(`[data-node-id="${step.nodes[0]}"]`);
     if (!node) return;
     node.style.scrollMarginBottom = `${(controlsRef.current?.offsetHeight ?? 0) + 16}px`;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -72,12 +82,14 @@ export function Player({ arch }: { arch: Architecture }) {
   const select = useCallback((id: string) => {
     setPlaying(false);
     setSelectedId(id);
+    // The algorithm panel can't be drawn over a full-screen element.
+    if (document.fullscreenElement) void document.exitFullscreen();
   }, []);
 
   // Play waits at a split until a branch is chosen.
   useEffect(() => {
     if (!playing || isSplit) return;
-    const timer = setTimeout(next, STEP_MS);
+    const timer = setTimeout(next, stepMs);
     return () => clearTimeout(timer);
   });
 
@@ -96,12 +108,17 @@ export function Player({ arch }: { arch: Architecture }) {
 
   return (
     <>
-      <section aria-label="Interactive graph" className="band pb-3">
+      <section
+        ref={sectionRef}
+        aria-label="Interactive graph"
+        className={cn("band pb-3", cinema && "cinema pt-6")}
+      >
         <StepRail
           arch={arch}
           route={route}
           position={trail.length - 1}
           timed={playing && !isSplit}
+          stepMs={stepMs}
           onReturn={returnTo}
         />
 
@@ -111,6 +128,13 @@ export function Player({ arch }: { arch: Architecture }) {
           forward={forward}
           selectedId={selectedId}
           onSelect={select}
+          onCinema={() =>
+            requestAnimationFrame(() => sectionRef.current?.scrollIntoView())
+          }
+          onFullScreen={() => {
+            if (document.fullscreenElement) void document.exitFullscreen();
+            else void sectionRef.current?.requestFullscreen?.();
+          }}
         />
 
         <div
@@ -120,7 +144,7 @@ export function Player({ arch }: { arch: Architecture }) {
           className="sticky bottom-0 z-10 flex flex-col gap-3 border-t bg-background py-3"
         >
           <div className="flex flex-wrap items-center gap-x-7 gap-y-2.5">
-            <div className="flex gap-2 max-sm:w-full [&>button]:h-11 [&>button]:text-[0.9375rem] max-sm:[&>button]:flex-1">
+            <div className="flex gap-2 max-sm:w-full [&>button]:h-11 [&>button]:text-[0.9375rem] max-sm:[&>button]:flex-1 max-[359px]:gap-1 max-[359px]:[&>button]:px-1">
               <Button
                 onClick={togglePlay}
                 className="gap-2.5 px-4 hover:bg-foreground sm:min-w-28"
@@ -226,6 +250,7 @@ function StepRail({
   route,
   position,
   timed,
+  stepMs,
   onReturn,
 }: {
   arch: Architecture;
@@ -233,6 +258,7 @@ function StepRail({
   position: number;
   /** Fills the line to the next step while Play counts down. */
   timed: boolean;
+  stepMs: number;
   onReturn: (length: number) => void;
 }) {
   return (
@@ -270,7 +296,7 @@ function StepRail({
                       "block size-full origin-left bg-primary",
                       index === position && "step-timer",
                     )}
-                    style={{ "--step-ms": `${STEP_MS}ms` } as CSSProperties}
+                    style={{ "--step-ms": `${stepMs}ms` } as CSSProperties}
                   />
                 )}
               </span>

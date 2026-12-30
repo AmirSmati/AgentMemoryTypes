@@ -53,6 +53,47 @@ export type Step = {
   next: { to: string; choice?: string }[];
 };
 
+/** Where a piece of text came from. Sets its colour in the cinematic view. */
+export type TextSource = "question" | "files" | "web" | "answer" | "system";
+
+export type ShotLine = {
+  /** A line that keeps its id keeps its words, and they travel between shots. */
+  id: string;
+  source: TextSource;
+  /** Words split by spaces. A leading "-" strikes a word out. */
+  text?: string;
+  label?: string;
+  /** A short note after the line. */
+  tag?: string;
+  /** Text size. Default 1. */
+  size?: number;
+  quiet?: boolean;
+  /** Shows bars, standing for an embedding, instead of words. */
+  vector?: boolean;
+  /** Words arrive one by one, out of the model. */
+  stream?: boolean;
+  /** Spreads the words across the stage. */
+  spread?: boolean;
+  /** Closeness in meaning, 0 to 1. Brings the line nearer and raises a hill. */
+  near?: number;
+  /** New words grow out of this line of the previous shot. */
+  from?: string;
+};
+
+export type Shot = {
+  lines: ShotLine[];
+  links?: [from: string, to: string][];
+  /** Draws a page around the lines. */
+  page?: boolean;
+  /** Draws the model as a tunnel behind the lines. */
+  gate?: boolean;
+  /** Camera angle in radians. Positive looks from the right. */
+  turn?: number;
+};
+
+/** One shot per step, by step id. */
+export type Film = Record<string, Shot>;
+
 export type Architecture = {
   slug: string;
   group: Group;
@@ -62,6 +103,7 @@ export type Architecture = {
   nodes: ArchNode[];
   edges: ArchEdge[];
   steps: Step[];
+  film: Film;
   goodFor: string;
   watchOut: string;
   notes?: { title: string; text: string }[];
